@@ -1,230 +1,105 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Menu, X } from "lucide-react";
-import { personalData } from "../data/personal";
-import { editorialEase } from "../lib/animations";
+import { useState, useEffect, useRef } from "react"
+import { Moon, Sun, Menu, X, Gamepad2 } from "lucide-react"
 
-interface NavbarProps {
-  activeSection?: string;
-  onNavigate?: (sectionId: string) => void;
+const links = [
+  ["hero", "Home"],
+  ["work", "Work"],
+  ["about", "About"],
+  ["experience", "Experience"],
+  ["playground", "Playground"],
+]
+
+export function Logo() {
+  return (
+    <a className="logo" href="#hero" aria-label="Saoud Hussaini home">
+      <svg viewBox="0 0 71 34" fill="currentColor" aria-hidden="true">
+        <g transform="translate(6 1) skewX(-11)">
+          <path d="M28.6 10H20c-.25-2.5-2.2-3.4-5.6-3.4-3.05 0-4.8.9-4.8 2.6 0 1.7 2.6 2.2 7.8 3.2 7.1 1.35 11.6 3.5 11.6 9.4 0 7.4-6.5 10.6-14.9 10.6C5.4 32.4.1 28.9 0 21.5h8.8c.3 2.7 2.1 4 5.9 4 3.55 0 5.4-1 5.4-2.7 0-1.65-2.1-2.25-7.8-3.4C5.6 18.05.8 15.9.8 10 .8 3.45 6.6-.2 14.8-.2 22.6-.2 28.3 3.05 28.6 10Z" />
+          <path d="M30 .4h8.9v11.7h11.3V.4h8.9v31.4h-8.9V19.6H38.9v12.2H30Z" />
+        </g>
+        <circle cx="66" cy="28.4" r="4.3" fill="var(--accent)" />
+      </svg>
+    </a>
+  )
 }
 
-const navLinks = [
-  { label: "ABOUT", href: "#about", id: "about" },
-  { label: "WORK", href: "#work", id: "work" },
-  { label: "SERVICES", href: "#services", id: "services" },
-  { label: "EXPERIENCE", href: "#experience", id: "experience" },
-  { label: "CONTACT", href: "#contact", id: "contact" },
-];
-
-export default function Navbar({ activeSection = "hero", onNavigate }: NavbarProps) {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+export default function Navbar({ active }: { active: string }) {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark")
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const theme = dark ? "dark" : "light"
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem("saoud:theme", theme)
+    } catch {
+      /* private browsing */
+    }
+  }, [dark])
 
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-
-      // Subtle background appearance after scrolling 60px
-      setIsScrolled(currentScrollY > 60);
-
-      // Hide on scroll down, show on scroll up
-      if (currentScrollY > lastScrollY && currentScrollY > 150) {
-        setIsVisible(false);
-      } else {
-        setIsVisible(true);
-      }
-
-      setLastScrollY(currentScrollY);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
-
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    e.preventDefault();
-    setMobileMenuOpen(false);
-
-    if (onNavigate) {
-      onNavigate(id);
-    } else {
-      const element = document.getElementById(id);
-      if (element) {
-        element.scrollIntoView({ behavior: "smooth" });
+    if (!open) return
+    function dismiss(e: Event) {
+      if (!header.current?.contains(e.target as Node)) setOpen(false)
+    }
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false)
+        trigger.current?.focus()
       }
     }
-  };
-
+    document.addEventListener("keydown", key)
+    document.addEventListener("pointerdown", dismiss)
+    document.addEventListener("focusin", dismiss)
+    return () => {
+      document.removeEventListener("keydown", key)
+      document.removeEventListener("pointerdown", dismiss)
+      document.removeEventListener("focusin", dismiss)
+    }
+  }, [open])
   return (
-    <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-40 transition-transform duration-500 ${
-          isVisible ? "translate-y-0" : "-translate-y-full"
-        }`}
-      >
-        <div className="mx-auto max-w-7xl px-6 py-6 md:px-12">
-          <nav
-            className={`flex items-center justify-between transition-all duration-300 rounded-full px-6 py-3.5 ${
-              isScrolled
-                ? "bg-[#faf9f5]/85 backdrop-blur-md border border-[rgba(17,17,17,0.08)] shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
-                : "bg-transparent"
-            }`}
+    <header
+      ref={header}
+      className="header"
+      onClick={(e) => {
+        if ((e.target as Element).closest("a")) setOpen(false)
+      }}
+    >
+      <div className="wrap top">
+        <Logo />
+        <div className="tools">
+          <button
+            className="icon-btn theme"
+            onClick={() => setDark(!dark)}
+            aria-label={dark ? "Use light theme" : "Use dark theme"}
+            title={dark ? "Light mode" : "Dark mode"}
           >
-            {/* Logo */}
-            <a
-              href="#hero"
-              onClick={(e) => handleLinkClick(e, "hero")}
-              className="group flex items-center gap-2.5 font-bold tracking-tight text-[#111111]"
-            >
-              <span className="h-2 w-2 rounded-full bg-[#111111] transition-transform duration-300 group-hover:scale-150" />
-              <span className="font-mono text-sm tracking-widest uppercase">
-                {personalData.firstName}
-              </span>
-            </a>
-
-            {/* Desktop Navigation Links */}
-            <div className="hidden items-center gap-8 md:flex">
-              {navLinks.map((link) => {
-                const isActive = activeSection === link.id;
-                return (
-                  <a
-                    key={link.id}
-                    href={link.href}
-                    onClick={(e) => handleLinkClick(e, link.id)}
-                    className="group relative font-mono text-xs tracking-widest uppercase transition-colors text-[#555555] hover:text-[#111111]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      {isActive && (
-                        <motion.span
-                          layoutId="navDot"
-                          className="h-1.5 w-1.5 rounded-full bg-[#111111]"
-                          transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                        />
-                      )}
-                      <span className={isActive ? "font-semibold text-[#111111]" : ""}>
-                        {link.label}
-                      </span>
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
-
-            {/* Right Action / Contact Badge */}
-            <div className="hidden items-center gap-4 md:flex">
-              <a
-                href={personalData.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 font-mono text-xs tracking-wider uppercase text-[#777777] hover:text-[#111111] transition-colors"
-              >
-                <span>GITHUB</span>
-                <ArrowUpRight size={13} />
-              </a>
-
-              <a
-                href="#contact"
-                onClick={(e) => handleLinkClick(e, "contact")}
-                className="rounded-full bg-[#111111] px-4 py-2 font-mono text-xs tracking-wider text-[#faf9f5] transition-transform duration-200 hover:scale-105 hover:bg-black"
-              >
-                HIRE ME
-              </a>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex items-center gap-2 rounded-full border border-black/10 px-3 py-1.5 text-xs font-mono tracking-widest uppercase text-[#111111] md:hidden"
-              aria-label="Toggle Navigation Menu"
-            >
-              {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-              <span>{mobileMenuOpen ? "CLOSE" : "MENU"}</span>
-            </button>
-          </nav>
+            {dark ? <Sun size={21} /> : <Moon size={21} />}
+          </button>
+          <a className="pill talk" href="#contact">
+            Let’s talk
+          </a>
+          <button
+            className="icon-btn mobile-menu"
+            ref={trigger}
+            aria-controls="navigation"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
-      </header>
-
-      {/* Mobile Animated Fullscreen Menu */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: "-100%" }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: "-100%" }}
-            transition={{ duration: 0.6, ease: editorialEase }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#111111] p-8 text-[#faf9f5] md:hidden"
-          >
-            {/* Top Bar */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-6">
-              <span className="font-mono text-xs tracking-widest uppercase">
-                {personalData.name}
-              </span>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1 font-mono text-xs tracking-widest uppercase"
-              >
-                <X size={14} />
-                <span>CLOSE</span>
-              </button>
-            </div>
-
-            {/* Nav Links */}
-            <div className="flex flex-col space-y-6 py-12">
-              {navLinks.map((link, index) => (
-                <motion.a
-                  key={link.id}
-                  href={link.href}
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 + index * 0.08, duration: 0.5, ease: editorialEase }}
-                  onClick={(e) => handleLinkClick(e, link.id)}
-                  className="group flex items-baseline justify-between border-b border-white/5 pb-4 text-3xl font-extrabold tracking-tight hover:text-[#aaaaaa]"
-                >
-                  <span>{link.label}</span>
-                  <span className="font-mono text-xs text-white/40 group-hover:text-white">
-                    0{index + 1}
-                  </span>
-                </motion.a>
-              ))}
-            </div>
-
-            {/* Bottom Meta */}
-            <div className="space-y-4 border-t border-white/10 pt-6">
-              <div className="flex justify-between font-mono text-xs tracking-wider text-white/60">
-                <span>{personalData.location}</span>
-                <span>{personalData.availability}</span>
-              </div>
-              <div className="flex gap-4 pt-2">
-                <a
-                  href={personalData.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-xs uppercase underline text-white/80 hover:text-white"
-                >
-                  GitHub
-                </a>
-                <a
-                  href={personalData.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-xs uppercase underline text-white/80 hover:text-white"
-                >
-                  LinkedIn
-                </a>
-                <a
-                  href={`mailto:${personalData.email}`}
-                  className="font-mono text-xs uppercase underline text-white/80 hover:text-white"
-                >
-                  Email
-                </a>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+        <nav id="navigation" className={open ? "open" : ""} aria-label="Main">
+          {links.map(([id, label]) => (
+            <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
+              {label}
+              {id === "playground" && <Gamepad2 className="play-icon" size={18} strokeWidth={2.15} />}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+  )
 }

@@ -1,0 +1,315 @@
+.playground {
+  padding-top: clamp(32px, 5.3svh, 62px);
+  padding-bottom: 52px;
+  border-bottom: 1px solid var(--rule);
+}
+.play-title,
+.lab-tabs,
+.lab-tabs a,
+.control-row,
+.colors,
+.experiment-buttons,
+.type-input,
+.tempo {
+  display: flex;
+  align-items: center;
+}
+.play-title {
+  justify-content: space-between;
+}
+.play-title .icon-btn {
+  border: 1px solid var(--rule);
+  width: 48px;
+  height: 48px;
+}
+.play-title .icon-btn:hover svg {
+  transform: rotate(30deg);
+}
+.play-title .icon-btn:after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.play-title svg {
+  transition: transform 0.3s;
+}
+.lab-tabs {
+  margin: clamp(22px, 4svh, 45px) 0 0;
+  gap: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.lab-tabs a {
+  gap: 9px;
+  padding: 12px 0 17px;
+  color: var(--muted);
+  font-weight: 540;
+  position: relative;
+  letter-spacing: -0.025em;
+}
+.lab-tabs a:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.35s var(--ease);
+}
+.lab-tabs a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+.lab-tabs a[aria-current]:after {
+  transform: scaleX(1);
+}
+.lab-tabs a[aria-current] svg {
+  color: var(--accent);
+}
+.playground .lead {
+  margin: 19px 0 22px;
+  font-size: 1rem;
+}
+.experiment {
+  animation: arrive 0.45s var(--ease);
+}
+.experiment canvas,
+.drums {
+  width: 100%;
+  display: block;
+  border-radius: 17px;
+  background: #101011;
+}
+.experiment canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+.control-row {
+  gap: 25px;
+  flex-wrap: wrap;
+  margin-top: 21px;
+}
+.type-input,
+.tempo {
+  gap: 16px;
+  font-size: 0.95rem;
+  font-weight: 510;
+}
+.type-input input {
+  border: 1px solid var(--rule);
+  border-radius: 30px;
+  background: var(--white);
+  padding: 11px 18px;
+  width: clamp(140px, 17vw, 230px);
+  font-size: 1rem;
+}
+.colors {
+  gap: 6px;
+}
+.colors button {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: transform 0.25s;
+}
+.colors button:hover {
+  transform: scale(1.1);
+}
+.colors button span {
+  width: 25px;
+  height: 25px;
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+.colors button[aria-pressed="true"] {
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.experiment-buttons {
+  margin-left: auto;
+  gap: 10px;
+}
+.small {
+  min-height: 45px;
+  padding-inline: 20px;
+  font-size: 0.95rem;
+}
+.tempo input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tempo span {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  width: 8ch;
+}
+.drums {
+  display: grid;
+  align-items: stretch;
+  gap: 12px;
+  aspect-ratio: 1440/552;
+  min-height: 340px;
+  padding: 4% 7% 2%;
+  color: #fff;
+}
+.track {
+  display: grid;
+  grid-template-columns: minmax(75px, 1.3fr) repeat(8, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.track span {
+  font-family: var(--mono);
+  font-size: clamp(0.875rem, 1.1vw, 1rem);
+}
+.track button {
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
+  background: #313132;
+  border-radius: 8px;
+  transition:
+    background 0.16s,
+    box-shadow 0.14s;
+}
+.track button:nth-child(4n + 2) {
+  background: #414143;
+}
+.track button[aria-pressed="true"] {
+  background: #ff6428;
+}
+.track:nth-child(2) button[aria-pressed="true"] {
+  background: #ffb584;
+}
+.track:nth-child(3) button[aria-pressed="true"] {
+  background: #a593f6;
+}
+.track:nth-child(4) button[aria-pressed="true"] {
+  background: #6adab6;
+}
+.track button.lit {
+  box-shadow: 0 0 0 2px #faf9f5;
+  filter: brightness(1.15);
+}
+.track button:hover {
+  box-shadow: inset 0 0 0 2px #fff8;
+}
+.counts {
+  text-align: center;
+  color: #909095;
+}
+.counts span {
+  font-size: 0.81rem;
+}
+.counts span.lit {
+  color: white;
+}
+@media (max-width: 875px) {
+  .control-row {
+    gap: 18px;
+    justify-content: space-between;
+  }
+  .experiment-buttons {
+    margin: 0;
+  }
+  .drums {
+    padding: 24px;
+  }
+  .track {
+    gap: 7px;
+  }
+}
+@media (max-width: 740px) {
+  .play-title h1 {
+    font-size: clamp(2rem, 10.6vw, 3.5rem);
+  }
+  .play-title .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .lab-tabs {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .lab-tabs a {
+    font-size: 0.875rem;
+    flex-direction: column;
+    padding: 10px 0 12px;
+    gap: 6px;
+  }
+  .playground .lead {
+    font-size: 1rem;
+    margin: 18px 0;
+  }
+  .experiment canvas,
+  .drums {
+    border-radius: 12px;
+  }
+  .experiment canvas[width="1440"] {
+    aspect-ratio: 1.86;
+    object-fit: contain;
+  }
+  .control-row {
+    gap: 18px 8px;
+  }
+  .type-input {
+    gap: 8px;
+    font-size: 0.875rem;
+  }
+  .type-input input {
+    width: 31vw;
+    padding: 10px 13px;
+  }
+  .colors {
+    gap: 4px;
+  }
+  .colors button {
+    width: 31px;
+    height: 31px;
+  }
+  .colors button span {
+    width: 23px;
+    height: 23px;
+  }
+  .small {
+    font-size: 0.9rem;
+    padding-inline: 16px;
+    gap: 7px;
+  }
+  .experiment-buttons {
+    gap: 6px;
+  }
+  .tempo input {
+    width: 23vw;
+  }
+  .drums {
+    gap: 8px;
+    padding: 16px 10px;
+    min-height: 280px;
+    aspect-ratio: auto;
+  }
+  .track {
+    grid-template-columns: 46px repeat(8, 1fr);
+    gap: 4px;
+  }
+  .track span {
+    font-size: 0.75rem;
+    letter-spacing: -0.04em;
+  }
+  .track button {
+    border-radius: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .lab-tabs a {
+    font-size: 0.79rem;
+  }
+  .control-row {
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .tempo {
+    gap: 6px;
+  }
+}

@@ -1,175 +1,160 @@
-import { useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import SmoothScroll from "./components/SmoothScroll";
-import CustomCursor, { type CursorMode } from "./components/CustomCursor";
-import Preloader from "./components/Preloader";
-import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import About from "./components/About";
-import TechStack from "./components/TechStack";
-import WhatIBuild from "./components/WhatIBuild";
-import Projects from "./components/Projects";
-import ProjectDetail from "./components/ProjectDetail";
-import Experience from "./components/Experience";
-import Contact from "./components/Contact";
-import Footer from "./components/Footer";
+import { useCallback, useRef, useEffect, useLayoutEffect, useState, lazy, Suspense } from "react"
+import Navbar from "./components/Navbar"
+import Hero from "./components/Hero"
+import { ProjectDetail, Projects } from "./components/Projects"
+import { About, Experience, Contact, Footer } from "./components/Sections"
+import { projectsData } from "./data/projects"
+import { tick } from "./lib/sound"
+import "./sections.css"
+
+const Playground = lazy(() => import("./components/Playground"))
+const accents = ["#ff561f", "#6864f7", "#00a781", "#e34483"]
+const sections = ["hero", "work", "about", "experience", "contact"]
+const aliases: Record<string, string> = { services: "about", "tech-stack": "about" }
+function readRoute() {
+  return location.hash.slice(1) || "hero"
+}
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
-  const [currentProjectSlug, setCurrentProjectSlug] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<string>("hero");
-  const [cursorMode, setCursorMode] = useState<CursorMode>("default");
-  const [cursorText, setCursorText] = useState<string>("VIEW");
+  const [route, navigate] = useState(readRoute)
+  const smooth = useRef(false)
+  const [active, select] = useState("hero")
+  const [sound, setSound] = useState(false)
+  const [accent, change] = useState(0)
+  const project = projectsData.find((p) => route === "work/" + p.slug)
+  const isPlay = route === "playground" || route.startsWith("playground/")
+  const page = isPlay ? "playground" : project ? "work" : "home"
 
-  // Sync with browser URL / hash for dynamic project routing & back button
+  const jump = useCallback((id: string, animate: boolean) => {
+    const node = document.getElementById(aliases[id] || id) || document.getElementById("hero")
+    if (!node) return
+    const behavior =
+      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"
+    node.focus({ preventScroll: true })
+    if (node.id === "hero") window.scrollTo({ top: 0, behavior })
+    else node.scrollIntoView({ behavior })
+  }, [])
+
   useEffect(() => {
-    const handleUrlChange = () => {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
+    const sync = () => {
+      smooth.current = false
+      navigate(readRoute())
+    }
+    history.scrollRestoration = "manual"
+    window.addEventListener("hashchange", sync)
+    return () => window.removeEventListener("hashchange", sync)
+  }, [])
 
-      if (path.startsWith("/work/")) {
-        const slug = path.replace("/work/", "");
-        setCurrentProjectSlug(slug);
-      } else if (hash.startsWith("#work/")) {
-        const slug = hash.replace("#work/", "");
-        setCurrentProjectSlug(slug);
-      } else {
-        setCurrentProjectSlug(null);
-      }
-    };
+  useLayoutEffect(() => {
+    const title = project?.title || (isPlay ? "Playground" : "Software Developer")
+    document.title =
+      page === "home" ? "Saoud Hussaini — Software Developer" : title + " — Saoud Hussaini"
+    if (page !== "home") {
+      window.scrollTo({ top: 0, behavior: "instant" })
+      document.querySelector("main")?.focus({ preventScroll: true })
+      return
+    }
+    if (route !== "hero" || location.hash) jump(route, smooth.current)
+    else window.scrollTo({ top: 0 })
+    smooth.current = false
+  }, [route, page, project, jump, isPlay])
 
-    handleUrlChange();
-    window.addEventListener("popstate", handleUrlChange);
-    return () => window.removeEventListener("popstate", handleUrlChange);
-  }, []);
-
-  // Section Observer for Active Section Spy
   useEffect(() => {
-    if (currentProjectSlug) return;
+    if (page !== "home") return
+    const nodes = sections.map((s) => document.getElementById(s)!)
+    const check = () => {
+      const current = nodes.filter((n) => n.getBoundingClientRect().top < innerHeight * 0.35).pop()
+      select(
+        innerHeight + scrollY >= document.documentElement.scrollHeight - 3
+          ? "contact"
+          : current?.id || "hero",
+      )
+    }
+    check()
+    window.addEventListener("scroll", check, { passive: true })
+    window.addEventListener("resize", check)
+    return () => {
+      window.removeEventListener("scroll", check)
+      window.removeEventListener("resize", check)
+    }
+  }, [page])
 
-    const sections = ["hero", "about", "tech-stack", "services", "work", "experience", "contact"];
-    const observerOptions = {
-      root: null,
-      rootMargin: "-20% 0px -60% 0px",
-      threshold: 0,
-    };
+  useEffect(() => {
+    document.documentElement.style.setProperty("--accent", accents[accent])
+  }, [accent])
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
-        }
-      });
-    }, observerOptions);
-
-    sections.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [currentProjectSlug, loading]);
-
-  const handleSelectProject = (slug: string) => {
-    setCurrentProjectSlug(slug);
-    window.history.pushState(null, "", `/work/${slug}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleBackToWork = () => {
-    setCurrentProjectSlug(null);
-    window.history.pushState(null, "", "/#work");
-    setTimeout(() => {
-      const el = document.getElementById("work");
-      if (el) el.scrollIntoView({ behavior: "smooth" });
-    }, 100);
-  };
-
-  const handleCursorChange = (mode: CursorMode, text = "VIEW") => {
-    setCursorMode(mode);
-    setCursorText(text);
-  };
-
+  // Intercept in-page links only. Keep middle clicks, external URLs and history native.
+  function handleClicks(e: React.MouseEvent) {
+    const target = e.target as Element
+    if (
+      sound &&
+      target.closest("a,button,summary") &&
+      !target.closest("[data-sound-toggle],.sequencer")
+    )
+      void tick()
+    const link = target.closest<HTMLAnchorElement>("a[href^='#']")
+    if (
+      !link ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      e.altKey ||
+      e.button !== 0
+    )
+      return
+    const id = link.hash.slice(1)
+    if (page === "home" && sections.includes(id)) {
+      e.preventDefault()
+      if (id !== readRoute()) {
+        history.pushState(null, "", "#" + id)
+        smooth.current = true
+        navigate(id)
+      } else jump(id, true)
+    } else if (id === readRoute()) {
+      e.preventDefault()
+      window.scrollTo({ top: 0, behavior: "instant" })
+    }
+  }
+  function toggle() {
+    if (!sound) void tick(true)
+    setSound(!sound)
+  }
   return (
-    <SmoothScroll>
-      {/* Custom Follower Cursor */}
-      <CustomCursor cursorMode={cursorMode} cursorText={cursorText} />
-
-      {/* Preloader Sequence */}
-      <Preloader onComplete={() => setLoading(false)} />
-
-      {/* Main App Container */}
-      <div className="relative min-h-screen w-full bg-[#faf9f5] text-[#111111] selection:bg-[#111111] selection:text-[#faf9f5]">
-        
-        {/* Navigation */}
-        <Navbar
-          activeSection={activeSection}
-          onNavigate={(id) => {
-            if (currentProjectSlug) {
-              setCurrentProjectSlug(null);
-              window.history.pushState(null, "", `/#${id}`);
-              setTimeout(() => {
-                const el = document.getElementById(id);
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }, 150);
-            } else {
-              const el = document.getElementById(id);
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-            }
-          }}
-        />
-
-        {/* Dynamic Page Views */}
-        <AnimatePresence mode="wait">
-          {currentProjectSlug ? (
-            <motion.div
-              key={`detail-${currentProjectSlug}`}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
-            >
-              <ProjectDetail
-                slug={currentProjectSlug}
-                onBack={handleBackToWork}
-                onSelectProject={handleSelectProject}
-              />
-            </motion.div>
-          ) : (
-            <motion.main
-              key="main-portfolio"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex flex-col"
-            >
-              <Hero onExploreClick={() => {
-                const el = document.getElementById("work");
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }} />
-              
-              <About />
-              
-              <TechStack />
-              
-              <WhatIBuild />
-              
-              <Projects
-                onSelectProject={handleSelectProject}
-                onCursorChange={(mode) => handleCursorChange(mode, "VIEW")}
-              />
-              
-              <Experience />
-              
-              <Contact />
-            </motion.main>
-          )}
-        </AnimatePresence>
-
-        {/* Persistent Footer */}
-        <Footer />
-      </div>
-    </SmoothScroll>
-  );
+    <div onClick={handleClicks}>
+      <a
+        href="#main"
+        className="skip"
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById("main")?.focus()
+        }}
+      >
+        Skip navigation
+      </a>
+      <Navbar active={page === "home" ? active : page} />
+      <main id="main" tabIndex={-1}>
+        {isPlay ? (
+          <Suspense fallback={<p className="wrap section">Loading playground…</p>}>
+            <Playground experiment={route.split("/")[1]} />
+          </Suspense>
+        ) : project ? (
+          <ProjectDetail key={project.id} project={project} />
+        ) : (
+          <>
+            <Hero
+              sound={sound}
+              toggle={toggle}
+              change={() => change((accent + 1) % accents.length)}
+            />
+            <Projects />
+            <About />
+            <Experience />
+            <Contact />
+          </>
+        )}
+      </main>
+      <Footer sound={sound} toggle={toggle} />
+    </div>
+  )
 }
